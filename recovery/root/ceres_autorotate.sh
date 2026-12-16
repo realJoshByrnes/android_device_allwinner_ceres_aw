@@ -4,7 +4,7 @@
 # ceres_early.sh (before the UI starts); this only reacts to the frame being turned afterwards.
 #
 # Two mounting positions are supported:
-#   portrait  (default stand)               gravity on +x (~+1000 counts = 1g)  -> rotation 270
+#   portrait                                gravity on +x (~+1000 counts = 1g)  -> rotation 270
 #   landscape (frame turned 90 deg clockwise) gravity on +y                      -> rotation 180
 # The z axis of this sensor reads 0, so only x and y are used.
 #

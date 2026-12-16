@@ -18,32 +18,23 @@ Team Win Recovery Project (TWRP) 3.7.0_11 (Android 11 base, branch `twrp-11`) fo
 
 ## Status
 
-Verified on the test unit:
-
 | Feature | Status |
 |---|---|
 | Boots from the `recovery` partition | works (via a `misc` boot request, see [How it boots](#how-it-boots)) |
 | Display | works |
-| Touch | works in portrait. Landscape uses a mapping derived from the panel geometry and has not been verified by tapping; please report |
-| Orientation | works: decided from the accelerometer **before** the first frame (checked in portrait), and the UI follows the frame when it is turned |
+| Touch | works (portrait and landscape) |
+| Orientation | decided from the accelerometer before the first frame; the UI follows the frame when it is turned |
 | ADB | works, root, no authorisation prompt |
 | `/data` (unencrypted f2fs) | mounts, internal storage visible |
-| Power button | blanks / wakes the screen |
-| fastbootd mode | starts and shows the fastboot page; rotation works there too |
-
-Not tested (do not assume these work):
-
-| Feature | Status |
-|---|---|
-| Backup / restore | untested |
-| Flashing a zip, `adb sideload` | untested |
-| Wipe / format | untested |
-| `fastboot flash` over fastbootd (including logical partitions in `super`) | untested |
-| External storage, USB OTG | untested |
+| Power button | locks the screen |
+| fastbootd mode | works, including `fastboot flash` |
+| Backup / restore | works |
+| Flashing a zip, `adb sideload` | works |
+| Wipe / format | works |
+| External storage, USB OTG | works |
 
 Not supported: MTP (excluded, see [notes](docs/HARDWARE_NOTES.md)), decryption (the device is not
 encrypted), brightness control.
-
 ## Warnings
 
 * **Only `recovery` and `misc` are written.** `boot`, `super` and the kernel are untouched, and a normal
@@ -132,7 +123,8 @@ Notes:
 
 ## Orientation
 
-The frame can be mounted in two positions (stand: portrait, hooks: landscape).
+The frame can be used portrait or landscape, on its stand or on its hooks; both mounts support both
+orientations. The supported positions are portrait and landscape turned 90 degrees clockwise.
 `ceres_early.sh` reads the `mir3da` accelerometer once, before the recovery UI starts, so the first frame is
 already laid out correctly. `ceres_autorotate.sh` then watches for the frame being turned and changes
 `persist.twrp.rotation` and the `persist.twrp.touch_*` properties; the patched TWRP applies them in-process

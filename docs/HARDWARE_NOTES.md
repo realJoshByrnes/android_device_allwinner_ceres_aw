@@ -21,8 +21,9 @@ documentation.
 Partitions are **not A/B**: `boot` 64 MiB, `recovery` 32 MiB, `misc` 16 MiB, `super` 2 GiB
 (`system`, `vendor`, `product` inside), `UDISK` (`/data`, f2fs, unencrypted).
 
-The frame is mounted **portrait** on its stand and **landscape** (turned 90 degrees clockwise) on
-its hooks. The panel is mounted so that the framebuffer's left edge is the portrait top.
+The frame can be used **portrait** or **landscape** on either of its mounts (the stand and the hooks).
+"Landscape" here means the frame turned 90 degrees clockwise from portrait. The panel is mounted so that the
+framebuffer's left edge is the portrait top.
 
 ## Getting into recovery
 
