@@ -13,7 +13,7 @@ documentation.
 | Kernel | 64-bit, Linux 4.9.170, `CONFIG_ARM64` + `CONFIG_COMPAT` |
 | Userspace | **32-bit only** (`zygote32`, `armeabi-v7a`), Treble (`ro.vndk.version=29`) |
 | Display | 1920x1080, 32 bpp framebuffer (`/dev/graphics/fb0`), double buffered (virtual 1920x2160) |
-| Touch | GSL X680 (`gslX680`), driver module `gslX680new.ko`, raw range x 0-1920, y 0-1200 |
+| Touch | GSL X680 (`gslX680`), driver module `gslX680new.ko`. The controller reports x 0-1920 and y 0-1200, which TWRP scales onto the 1920x1080 display (the y axis by 0.9). |
 | Sensors | `mir3da` accelerometer, `pt3r850-lsensor` light sensor, `MH248` hall sensor, IR receiver |
 | Buttons | one power button (`axp803-pek`, KEY_POWER) and nothing else |
 | Bootloader | Allwinner U-Boot, locked down: `fastboot boot` is a stub |
