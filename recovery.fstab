@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# Anko 21.5" frame (ceres_aw): /data is unencrypted f2fs on UDISK; system/vendor/product are logical
+# partitions inside super.
+# <src>                          <mnt_point>  <type>  <mnt_flags and options>   <fs_mgr_flags>
+system                           /system      ext4    ro,barrier=1              wait,logical,first_stage_mount
+vendor                           /vendor      ext4    ro,barrier=1              wait,logical,first_stage_mount
+product                          /product     ext4    ro,barrier=1              wait,logical,first_stage_mount
+/dev/block/by-name/UDISK         /data        f2fs    noatime,nosuid,nodev,discard   wait,check,formattable
+/dev/block/by-name/cache         /cache       ext4    noatime,nosuid,nodev,barrier=1 wait,check,formattable
+/dev/block/by-name/metadata      /metadata    ext4    nodev,noatime,nosuid      wait,formattable
+/dev/block/by-name/boot          /boot        emmc    defaults                  defaults
+/dev/block/by-name/recovery      /recovery    emmc    defaults                  defaults
+/dev/block/by-name/misc          /misc        emmc    defaults                  defaults
+/dev/block/by-name/super         /super       emmc    defaults                  defaults
+/dev/block/by-name/frp           /persistent  emmc    defaults                  defaults
+/dev/block/by-name/dtbo          /dtbo        emmc    defaults                  defaults
+/devices/platform/soc/sdc0/mmc_host/mmc*             auto  auto  defaults  voldmanaged=extsd:auto
+/devices/platform/soc/5101000.ehci0-controller/usb*  auto  auto  defaults  voldmanaged=usb:auto
+/devices/platform/soc/5200000.ehci1-controller/usb*  auto  auto  defaults  voldmanaged=usb:auto
