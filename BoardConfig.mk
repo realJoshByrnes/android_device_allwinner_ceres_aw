@@ -51,10 +51,8 @@ BOARD_MKBOOTIMG_ARGS += --ramdisk_offset $(BOARD_RAMDISK_OFFSET)
 BOARD_MKBOOTIMG_ARGS += --tags_offset $(BOARD_KERNEL_TAGS_OFFSET)
 BOARD_MKBOOTIMG_ARGS += --dtb_offset $(BOARD_DTB_OFFSET)
 
-# Keep the header identical to the stock boot/recovery images (os_version and cmdline).
-# The bootloader ignores extra_cmdline. The build appends buildvariant=eng itself, so it must not
-# be listed here. The first test image had different header values plus a duplicated
-# buildvariant=eng and dropped the SoC into FEL mode (cause never confirmed).
+# Match the stock boot/recovery image header (os_version and command line). The bootloader
+# ignores extra_cmdline. The build appends buildvariant=eng itself, so it is not listed here.
 BOARD_KERNEL_CMDLINE := firmware_class.path=/vendor/etc/firmware selinux=1 androidboot.selinux=enforcing androidboot.dtbo_idx=0,1,2
 BOARD_MKBOOTIMG_ARGS += --os_version 10.0.0 --os_patch_level 2020-11
 

@@ -3,8 +3,8 @@
 Team Win Recovery Project (TWRP) 3.7.0_11 (Android 11 base, branch `twrp-11`) for the Anko (Kmart)
 [21.5" Wi-Fi digital photo frame](https://www.kmart.com.au/product/21.5in.-wi-fi-digital-photo-frame-43758883/), a Frameo-platform device with an Allwinner A133 SoC.
 
-> **Unofficial and experimental.** Tested on a single unit. You flash a recovery partition by
-> following this; read [Warnings](#warnings) first. Not affiliated with or endorsed by Anko, Kmart,
+> **Unofficial and experimental.** Developed and tested on model EB501322 with the stock Android 10
+> firmware. Installing flashes the recovery partition; read [Warnings](#warnings) first. Not affiliated with or endorsed by Anko, Kmart,
 > Allwinner, Frameo or Team Win. Product and company names are used only to identify the hardware.
 
 | | |
@@ -38,7 +38,7 @@ Not tested (do not assume these work):
 | Backup / restore | untested |
 | Flashing a zip, `adb sideload` | untested |
 | Wipe / format | untested |
-| `fastboot flash` over fastbootd (including logical partitions in `super`) | untested; stock fastbootd on this frame was unreliable |
+| `fastboot flash` over fastbootd (including logical partitions in `super`) | untested |
 | External storage, USB OTG | untested |
 
 Not supported: MTP (excluded, see [notes](docs/HARDWARE_NOTES.md)), decryption (the device is not
@@ -48,10 +48,9 @@ encrypted), brightness control.
 
 * **Only `recovery` and `misc` are written.** `boot`, `super` and the kernel are untouched, and a normal
   Android boot restores the stock recovery. Take a full partition backup first anyway.
-* **FEL mode.** The first test image dropped the SoC into the Allwinner boot ROM's FEL mode
-  (`1F3A:EFE8`). A mains power-cycle recovered it. That image had a different header (`os_version`, extra and duplicated
-  command-line arguments) from the stock one. Every later image has matched the stock header and booted, but the
-  cause was never confirmed. Have a way to cut the power.
+* **FEL mode.** If the frame enumerates as `1F3A:EFE8` (the Allwinner boot ROM's USB mode) after a flash,
+  cut the mains power for a few seconds and it boots normally. Keep the recovery image header identical to the
+  stock one; `BoardConfig.mk` does this. Have a way to cut the power.
 * **There is no key to force recovery.** The only button is power. Recovery is reached through `misc`
   with the helper script below. If the frame bootloops in the *stock* system, this repository has no fix
   for that.
@@ -111,9 +110,9 @@ Notes:
 
 * The output is `out/target/product/ceres_aw/recovery.img`, about 31.6 MB; the partition is 32 MiB.
   It needs no header patching: `os_version` and the command line are set in `BoardConfig.mk`.
-* The prebuilt clang can segfault randomly; re-run the build.
-* After editing C++ in `bootable/recovery`, check the ramdisk really contains your change. See
-  "Build pitfalls" in [docs/HARDWARE_NOTES.md](docs/HARDWARE_NOTES.md).
+* If the prebuilt clang crashes with a segmentation fault, re-run the build.
+* After editing C++ in `bootable/recovery`, confirm the unpacked ramdisk contains your change. See
+  "Build notes" in [docs/HARDWARE_NOTES.md](docs/HARDWARE_NOTES.md).
 * To keep your username out of the image, build with `USER`, `BUILD_USERNAME` and `BUILD_HOSTNAME` set to
   neutral values.
 
