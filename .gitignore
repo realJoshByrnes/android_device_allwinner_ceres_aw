@@ -1,0 +1,8 @@
+# Vendor GPLv2 kernel material: extract it yourself with tools/extract_prebuilts.py
+/prebuilt/Image
+/prebuilt/*.dtb
+/recovery/root/*.ko
+# Build and dump artefacts
+*.img
+*.bin
+out/
