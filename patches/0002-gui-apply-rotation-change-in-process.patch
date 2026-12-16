@@ -1,5 +1,5 @@
 From: JD Byrnes <204185+realJoshByrnes@users.noreply.github.com>
-Subject: [PATCH 2/2] minuitwrp, gui: apply a change of persist.twrp.rotation in-process
+Subject: [PATCH 2/3] minuitwrp, gui: apply a change of persist.twrp.rotation in-process
 
 gr_rotation was only read once, in gr_init(). Add gr_update_rotation(), which re-reads
 persist.twrp.rotation, and poll it about once a second from the GUI main loop. On a change

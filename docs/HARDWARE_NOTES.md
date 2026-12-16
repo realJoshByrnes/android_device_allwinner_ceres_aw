@@ -75,12 +75,14 @@ sets these, so the build output needs no patching.
 
 | Item | Reason |
 |---|---|
-| `TW_EXCLUDE_MTP` | TWRP's `sys.usb.config=mtp,adb` has no configfs rule here, so the UDC stays unbound. |
+| MTP init rules (`init.recovery.sun50iw10p1.rc`) | TWRP's default `mtp,adb` configuration targets the legacy `android_usb` sysfs. The kernel here uses configfs, so the device init file creates the `ffs.mtp` function, mounts FunctionFS for it and links it together with `ffs.adb`. |
+| `TARGET_USES_64_BIT_BINDER` | 32-bit userspace on a 64-bit kernel needs the 64-bit binder protocol. Without it `hwservicemanager` cannot open the binder driver, and fastbootd, which waits for it, never brings up USB. |
 | `BOARD_RAMDISK_USE_LZMA` | A gzip ramdisk makes the image ~35 MB; the partition is 32 MiB. LZMA gives ~31.6 MB. |
 | Input filter (`ceres_early.sh`) | TWRP treats every device with ABS axes as a touchscreen. The accelerometer, light sensor and IR receiver generate phantom taps at the screen centre. The `TW_WHITELIST_INPUT` / `TW_INPUT_BLACKLIST` flags did not work, so the other nodes are moved out of `/dev/input` before the UI starts. |
 | `persist.twrp.rotation` | The rotation is set at runtime through this property (the build-time `TW_ROTATION` flag is not used). Portrait is 270, landscape is 180. |
 | `patches/0001` | Touch swap/flip became runtime properties, so the touch mapping can follow the orientation. |
 | `patches/0002` | Rotation is re-read at runtime. Restarting the recovery service to rotate drops fastbootd mode and interrupts running operations. |
+| `patches/0003` | Starting MTP replaces `sys.usb.config` with `mtp,adb`, which would discard the `fastboot` configuration in fastbootd mode. The boot-time MTP start is skipped in that mode. |
 | Accelerometer thresholds | Gravity reads about +1000 counts (1 g) on x in portrait and on y in landscape. The z axis always reads 0. A frame leaning back on a stand reads ~990. |
 
 ## Build notes

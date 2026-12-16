@@ -27,14 +27,14 @@ Team Win Recovery Project (TWRP) 3.7.0_11 (Android 11 base, branch `twrp-11`) fo
 | ADB | works, root, no authorisation prompt |
 | `/data` (unencrypted f2fs) | mounts, internal storage visible |
 | Power button | locks the screen |
-| fastbootd mode | works, including `fastboot flash` |
+| MTP | works (file transfer from Windows, Linux and macOS) |
+| fastbootd mode | works, including `fastboot flash` and the logical partitions in `super` |
 | Backup / restore | works |
 | Flashing a zip, `adb sideload` | works |
 | Wipe / format | works |
 | External storage, USB OTG | works |
 
-Not supported: MTP (excluded, see [notes](docs/HARDWARE_NOTES.md)), decryption (the device is not
-encrypted), brightness control.
+Not supported: decryption (the device is not encrypted), brightness control.
 ## Warnings
 
 * **Only `recovery` and `misc` are written.** `boot`, `super` and the kernel are untouched, and a normal
@@ -116,7 +116,7 @@ Notes:
 | `recovery/root/init.recovery.sun50iw10p1.rc` | loads the touch module, runs the orientation step before the UI |
 | `recovery/root/ceres_early.sh` | before the first frame: reads the accelerometer, sets rotation and touch mapping, hides non-touch input devices |
 | `recovery/root/ceres_autorotate.sh` | after boot: follows the frame being turned |
-| `patches/` | TWRP source patches (runtime touch orientation, in-process rotation) |
+| `patches/` | TWRP source patches (runtime touch orientation, in-process rotation, fastbootd and MTP coexistence) |
 | `tools/extract_prebuilts.py` | extracts the kernel, DTB and touch module from your own stock recovery image |
 | `tools/flash_recovery.py` | flash `recovery` + `misc` and boot straight into TWRP |
 | `tools/apply_patches.sh` | apply `patches/` to a TWRP tree |

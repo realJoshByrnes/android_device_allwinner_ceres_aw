@@ -1,0 +1,26 @@
+From: JD Byrnes <204185+realJoshByrnes@users.noreply.github.com>
+Subject: [PATCH 3/3] twrp: do not start MTP at boot when fastbootd mode was requested
+
+Starting MTP replaces sys.usb.config with mtp,adb. In fastbootd mode (--fastboot in the boot
+request, sys.usb.config=fastboot) that discards the fastboot gadget configuration, so the host
+never sees the fastboot interface. Skip the boot-time MTP start while sys.usb.config is
+fastboot.
+
+Apply after 0002. Applies to bootable/recovery at TWRP branch twrp-11, commit 8bd48201c3ed825a0acecc0e6dcf125449ab1ec2
+---
+diff --git a/twrp.cpp b/twrp.cpp
+index 69c8218..3912059 100644
+--- a/twrp.cpp
++++ b/twrp.cpp
+@@ -277,7 +277,11 @@ static void process_recovery_mode(twrpAdbBuFifo* adb_bu_fifo, bool skip_decrypti
+ #ifdef TW_HAS_MTP
+ 	char mtp_crash_check[PROPERTY_VALUE_MAX];
+ 	property_get("mtp.crash_check", mtp_crash_check, "0");
++	// fastbootd mode owns the USB gadget (sys.usb.config=fastboot); MTP would replace it.
++	char usb_config[PROPERTY_VALUE_MAX];
++	property_get("sys.usb.config", usb_config, "");
+ 	if (DataManager::GetIntValue("tw_mtp_enabled")
++			&& strcmp(usb_config, "fastboot")
+ 			&& !strcmp(mtp_crash_check, "0") && !crash_counter
+ 			&& (!DataManager::GetIntValue(TW_IS_ENCRYPTED) || DataManager::GetIntValue(TW_IS_DECRYPTED))) {
+ 		property_set("mtp.crash_check", "1");

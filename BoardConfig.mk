@@ -91,15 +91,15 @@ RECOVERY_SDCARD_ON_DATA := true
 TW_NO_SCREEN_TIMEOUT := true
 TW_USE_TOOLBOX := true
 TW_INCLUDE_FASTBOOTD := true
+# 32-bit userspace on a 64-bit kernel: binder must use the 64-bit protocol, otherwise hwservicemanager
+# (needed by fastbootd) cannot open the binder driver.
+TARGET_USES_64_BIT_BINDER := true
 TW_EXCLUDE_APEX := true
 TW_EXCLUDE_TWRPAPP := true
 TW_EXCLUDE_DEFAULT_USB_INIT := false
 # /data is not encrypted on this device
 TW_INCLUDE_CRYPTO := false
 TW_HAS_DOWNLOAD_MODE := false
-# TWRP's default sys.usb.config=mtp,adb has no configfs rule on this device and leaves the UDC
-# unbound (no USB at all). Without MTP the gadget comes up as plain adb.
-TW_EXCLUDE_MTP := true
 
 # Touch panel orientation for the default (portrait) mounting. The frame can also be mounted in
 # landscape: ceres_early.sh / ceres_autorotate.sh override these at runtime through
