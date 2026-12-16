@@ -1,0 +1,98 @@
+From: JD Byrnes <204185+realJoshByrnes@users.noreply.github.com>
+Subject: [PATCH 2/2] minuitwrp, gui: apply a change of persist.twrp.rotation in-process
+
+gr_rotation was only read once, in gr_init(). Add gr_update_rotation(), which re-reads
+persist.twrp.rotation, and poll it about once a second from the GUI main loop. On a change
+the built-in theme is reloaded for the new framebuffer orientation. This avoids
+restarting the recovery service to rotate the UI, which drops fastbootd mode (the --fastboot
+request is consumed on first read) and would interrupt a running operation.
+The theme is reloaded with PageManager::ReloadPackage() directly: RunReload() also tries to
+mount the settings storage and reports failure if it cannot, which ends the GUI loop.
+
+Apply after 0001. Applies to bootable/recovery at TWRP branch twrp-11, commit 8bd48201c3ed825a0acecc0e6dcf125449ab1ec2
+SPDX-License-Identifier: GPL-3.0-or-later
+---
+diff --git a/gui/gui.cpp b/gui/gui.cpp
+index 5c7d27e..42e1fbf 100755
+--- a/gui/gui.cpp
++++ b/gui/gui.cpp
+@@ -549,6 +549,27 @@ static void loopTimer(int input_timeout_ms)
+ 	} while (1);
+ }
+ 
++/*
++ * Apply a change of persist.twrp.rotation in-process (see gr_update_rotation()).
++ * Reloads the built-in theme directly: PageManager::RunReload() also tries to mount the
++ * settings storage and reports failure if it cannot, which would end the GUI loop.
++ */
++static void gui_poll_rotation(void)
++{
++	static struct timeval last = {0, 0};
++	struct timeval now;
++	gettimeofday(&now, NULL);
++	if ((now.tv_sec - last.tv_sec) * 1000 + (now.tv_usec - last.tv_usec) / 1000 < 1000)
++		return;
++	last = now;
++	if (!gr_update_rotation())
++		return;
++	LOGINFO("Rotation changed, reloading theme\n");
++	if (PageManager::ReloadPackage("TWRP", TWRES "ui.xml") != 0)
++		LOGERR("Failed to reload theme after rotation change\n");
++	gForceRender.set_value(1);
++}
++
+ static int runPages(const char *page_name, const int stop_on_page_done)
+ {
+ 	DataManager::SetValue("tw_page_done", 0);
+@@ -573,6 +594,7 @@ static int runPages(const char *page_name, const int stop_on_page_done)
+ 	for (;;)
+ 	{
+ 		loopTimer(input_timeout_ms);
++		gui_poll_rotation();
+ 		FD_ZERO(&fdset);
+ 		timeout.tv_sec = 0;
+ 		timeout.tv_usec = 1;
+diff --git a/minuitwrp/graphics.cpp b/minuitwrp/graphics.cpp
+index 2c2031a..53f7f41 100644
+--- a/minuitwrp/graphics.cpp
++++ b/minuitwrp/graphics.cpp
+@@ -357,6 +357,27 @@ static void get_memory_surface(GGLSurface* ms) {
+     ms->format = gr_draw->format;
+ }
+ 
++/*
++ * Re-read persist.twrp.rotation. Returns 1 if the rotation changed, so the caller can
++ * reload the theme for the new framebuffer orientation without restarting recovery.
++ */
++int gr_update_rotation(void)
++{
++    char gr_rotation_string[PROPERTY_VALUE_MAX];
++    char default_rotation[4];
++    unsigned int rot;
++
++    snprintf(default_rotation, 4, "%d", TW_ROTATION);
++    property_get("persist.twrp.rotation", gr_rotation_string, default_rotation);
++    rot = atoi(gr_rotation_string);
++    if (!(rot == 90 || rot == 180 || rot == 270))
++        rot = 0;
++    if (rot == gr_rotation)
++        return 0;
++    gr_rotation = rot;
++    return 1;
++}
++
+ int gr_init(void)
+ {
+     gr_draw = NULL;
+diff --git a/minuitwrp/include/minuitwrp/minui.h b/minuitwrp/include/minuitwrp/minui.h
+index f364fe3..ad2af5d 100644
+--- a/minuitwrp/include/minuitwrp/minui.h
++++ b/minuitwrp/include/minuitwrp/minui.h
+@@ -39,6 +39,7 @@ int gr_init(void);
+ void gr_exit(void);
+ 
+ int gr_fb_width(void);
++int gr_update_rotation(void);
+ int gr_fb_height(void);
+ gr_pixel *gr_fb_data(void);
+ void gr_flip(void);

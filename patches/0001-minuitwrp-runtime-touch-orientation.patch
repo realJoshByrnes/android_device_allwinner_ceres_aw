@@ -1,0 +1,128 @@
+From: JD Byrnes <204185+realJoshByrnes@users.noreply.github.com>
+Subject: [PATCH 1/2] minuitwrp: allow touch orientation to be overridden at runtime
+
+The RECOVERY_TOUCHSCREEN_SWAP_XY / _FLIP_X / _FLIP_Y build flags remain the defaults.
+The properties persist.twrp.touch_swap, persist.twrp.touch_flip_x and
+persist.twrp.touch_flip_y ("1" or "0") override them at runtime, so devices that can be
+mounted in more than one orientation can follow their orientation sensor.
+An unset property keeps the compile-time default. The options are read once per touch sync.
+
+Applies to bootable/recovery at TWRP branch twrp-11, commit 8bd48201c3ed825a0acecc0e6dcf125449ab1ec2
+SPDX-License-Identifier: GPL-3.0-or-later
+---
+diff --git a/minuitwrp/events.cpp b/minuitwrp/events.cpp
+index 80794a1..ceebb42 100644
+--- a/minuitwrp/events.cpp
++++ b/minuitwrp/events.cpp
+@@ -27,6 +27,51 @@
+ #include <stdio.h>
+ #include <string.h>
+ #include <fstream>
++#include <sys/system_properties.h>
++
++
++/*
++ * Touch orientation. The compile-time flags RECOVERY_TOUCHSCREEN_SWAP_XY / _FLIP_X / _FLIP_Y
++ * give the defaults. They can be overridden at runtime (e.g. for devices that can be mounted
++ * in more than one orientation) with the properties persist.twrp.touch_swap, _flip_x and _flip_y
++ * set to "1" or "0". An unset property keeps the compile-time default.
++ */
++#ifdef RECOVERY_TOUCHSCREEN_SWAP_XY
++#define TW_TOUCH_SWAP_DEFAULT 1
++#else
++#define TW_TOUCH_SWAP_DEFAULT 0
++#endif
++#ifdef RECOVERY_TOUCHSCREEN_FLIP_X
++#define TW_TOUCH_FLIP_X_DEFAULT 1
++#else
++#define TW_TOUCH_FLIP_X_DEFAULT 0
++#endif
++#ifdef RECOVERY_TOUCHSCREEN_FLIP_Y
++#define TW_TOUCH_FLIP_Y_DEFAULT 1
++#else
++#define TW_TOUCH_FLIP_Y_DEFAULT 0
++#endif
++
++static int tw_touch_swap = TW_TOUCH_SWAP_DEFAULT;
++static int tw_touch_flip_x = TW_TOUCH_FLIP_X_DEFAULT;
++static int tw_touch_flip_y = TW_TOUCH_FLIP_Y_DEFAULT;
++
++static int tw_touch_opt(const char *name, int def)
++{
++    char v[PROP_VALUE_MAX] = {0};
++    if (__system_property_get(name, v) > 0) {
++        if (v[0] == '1') return 1;
++        if (v[0] == '0') return 0;
++    }
++    return def;
++}
++
++static void tw_touch_load_opts(void)
++{
++    tw_touch_swap = tw_touch_opt("persist.twrp.touch_swap", TW_TOUCH_SWAP_DEFAULT);
++    tw_touch_flip_x = tw_touch_opt("persist.twrp.touch_flip_x", TW_TOUCH_FLIP_X_DEFAULT);
++    tw_touch_flip_y = tw_touch_opt("persist.twrp.touch_flip_y", TW_TOUCH_FLIP_Y_DEFAULT);
++}
+ 
+ #ifdef USE_QTI_HAPTICS
+ #include <android/hardware/vibrator/1.2/IVibrator.h>
+@@ -426,14 +471,15 @@ static int vk_tp_to_screen(struct position *p, int *x, int *y)
+     printf("EV: p->x=%d  x-range=%d,%d  fb-width=%d\n", p->x, p->xi.minimum, p->xi.maximum, gr_fb_width());
+ #endif
+ 
+-#ifndef RECOVERY_TOUCHSCREEN_SWAP_XY
+-    int fb_width = gr_fb_width();
+-    int fb_height = gr_fb_height();
+-#else
+-    // We need to swap the scaling sizes, too
+-    int fb_width = gr_fb_height();
+-    int fb_height = gr_fb_width();
+-#endif
++    int fb_width, fb_height;
++    if (!tw_touch_swap) {
++        fb_width = gr_fb_width();
++        fb_height = gr_fb_height();
++    } else {
++        // We need to swap the scaling sizes, too
++        fb_width = gr_fb_height();
++        fb_height = gr_fb_width();
++    }
+ 
+     *x = (p->x - p->xi.minimum) * (fb_width - 1) / (p->xi.maximum - p->xi.minimum);
+     *y = (p->y - p->yi.minimum) * (fb_height - 1) / (p->yi.maximum - p->yi.minimum);
+@@ -697,6 +743,8 @@ static int vk_modify(struct ev *e, struct input_event *ev)
+     }
+     lastWasSynReport = 1;
+ 
++    tw_touch_load_opts();
++
+     // Retrieve where the x,y position is
+     if (e->p.synced & 0x03)
+     {
+@@ -712,17 +760,15 @@ static int vk_modify(struct ev *e, struct input_event *ev)
+         return 1;
+     }
+ 
+-#ifdef RECOVERY_TOUCHSCREEN_SWAP_XY
+-    x ^= y;
+-    y ^= x;
+-    x ^= y;
+-#endif
+-#ifdef RECOVERY_TOUCHSCREEN_FLIP_X
+-    x = gr_fb_width() - x;
+-#endif
+-#ifdef RECOVERY_TOUCHSCREEN_FLIP_Y
+-    y = gr_fb_height() - y;
+-#endif
++    if (tw_touch_swap) {
++        int t = x;
++        x = y;
++        y = t;
++    }
++    if (tw_touch_flip_x)
++        x = gr_fb_width() - x;
++    if (tw_touch_flip_y)
++        y = gr_fb_height() - y;
+ 
+ #ifdef _EVENT_LOGGING
+     printf("EV: x: %d  y: %d\n", x, y);
